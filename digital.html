@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon 3D Clock Scheduler</title>
+    
+    <!-- Using Google Fonts for attractive text -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Tailwind CSS for layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- 
+    ========================================
+    CSS SECTION
+    ========================================
+    -->
+    <style>
+        /* Custom Variables */
+        :root {
+            --primary-color: #6366f1;
+            --primary-dark: #4338ca;
+            --accent-color: #ec4899;
+            --accent-dark: #be185d;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --neon-glow: 0 0 10px rgba(255, 255, 255, 0.5), 0 0 20px rgba(99, 102, 241, 0.5);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            overflow-x: hidden;
+            background-color: #0f172a;
+        }
+
+        /* Animated Background */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Glassmorphism Card */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        /* Digital Clock Text Styling */
+        .clock-font {
+            font-family: 'Orbitron', sans-serif;
+            text-shadow: var(--neon-glow);
+            letter-spacing: 3px;
+        }
+
+        /* 3D Button Styling */
+        .btn-3d {
+            position: relative;
+            display: inline-block;
+            border: none;
+            border-radius: 12px;
+            transition: all 0.1s;
+            cursor: pointer;
+            outline: none;
+            /* The 3D Shadow effect */
+            box-shadow: 0px 6px 0px 0px var(--primary-dark),
+                        0px 10px 10px rgba(0,0,0,0.3);
+            transform: translateY(0);
+        }
+
+        .btn-3d:active {
+            /* Push down effect */
+            transform: translateY(6px);
+            box-shadow: 0px 0px 0px 0px var(--primary-dark),
+                        0px 0px 5px rgba(0,0,0,0.3);
+        }
+
+        .btn-3d-danger {
+            box-shadow: 0px 4px 0px 0px #9f1239, /* darker red */
+                        0px 6px 5px rgba(0,0,0,0.2);
+        }
+        .btn-3d-danger:active {
+            transform: translateY(4px);
+            box-shadow: 0px 0px 0px 0px #9f1239;
+        }
+
+        /* Custom Input Styling */
+        .custom-input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .custom-input:focus {
+            background: rgba(0, 0, 0, 0.5);
+            border-color: var(--accent-color);
+            box-shadow: 0 0 15px rgba(236, 72, 153, 0.3);
+            outline: none;
+        }
+
+        /* Scrollbar for the list */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1); 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2); 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.4); 
+        }
+
+        /* Alarm Overlay Animation */
+        .alarm-overlay {
+            animation: pulse-red 1s infinite;
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7); }
+            70% { box-shadow: 0 0 0 50px rgba(255, 0, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 text-white">
+
+    <!-- Background Animation -->
+    <div class="animated-bg"></div>
+
+    <!-- Main Container -->
+    <div class="glass-panel rounded-3xl p-6 w-full max-w-md relative overflow-hidden">
+        
+        <!-- Header / Clock Section -->
+        <div class="text-center mb-8">
+            <h2 class="text-sm uppercase tracking-widest text-gray-300 mb-2">Current Time</h2>
+            <div class="clock-font text-5xl md:text-6xl font-bold text-white mb-2" id="digital-clock">
+                00:00:00
+            </div>
+            <div class="text-xl text-pink-300 font-light" id="date-display">
+                Loading Date...
+            </div>
+        </div>
+
+        <!-- Scheduler Input Section -->
+        <div class="bg-black/20 rounded-xl p-4 mb-6 border border-white/10">
+            <h3 class="text-lg font-semibold mb-3 flex items-center gap-2">
+                <i class="fas fa-bell text-yellow-400"></i> Set Reminder
+            </h3>
+            
+            <div class="flex flex-col gap-4">
+                <!-- Time Input -->
+                <div class="relative">
+                    <label class="text-xs text-gray-400 ml-1">Time</label>
+                    <input type="time" id="alarm-time" class="custom-input w-full rounded-lg p-3 text-lg">
+                </div>
+
+                <!-- Label Input -->
+                <div class="relative">
+                    <label class="text-xs text-gray-400 ml-1">Note (Optional)</label>
+                    <input type="text" id="alarm-note" placeholder="e.g. Take Medicine" class="custom-input w-full rounded-lg p-3">
+                </div>
+
+                <!-- 3D Add Button -->
+                <button onclick="addReminder()" class="btn-3d w-full bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-3 px-4 rounded-xl mt-2">
+                    ADD SCHEDULE
+                </button>
+            </div>
+        </div>
+
+        <!-- Scheduled List Section -->
+        <div>
+            <h3 class="text-sm uppercase tracking-wider text-gray-400 mb-3 border-b border-white/10 pb-2">
+                Upcoming Tasks
+            </h3>
+            <div id="reminder-list" class="max-h-48 overflow-y-auto pr-2 flex flex-col gap-3">
+                <!-- Items will be injected here by JS -->
+                <div id="empty-state" class="text-center text-gray-500 italic py-4 text-sm">
+                    No tasks scheduled yet.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alarm Modal (Hidden by default) -->
+    <div id="alarm-modal" class="fixed inset-0 flex items-center justify-center bg-black/80 z-50 hidden backdrop-blur-sm">
+        <div class="glass-panel alarm-overlay rounded-2xl p-8 text-center max-w-xs w-full border-red-500 border-2">
+            <div class="text-6xl mb-4">⏰</div>
+            <h2 class="text-2xl font-bold text-white mb-2">Time's Up!</h2>
+            <p id="modal-note" class="text-xl text-pink-400 mb-6 font-medium">Reminder Text</p>
+            <button onclick="stopAlarm()" class="btn-3d btn-3d-danger bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-8 rounded-xl w-full">
+                STOP ALARM
+            </button>
+        </div>
+    </div>
+
+    <!-- 
+    ========================================
+    JAVASCRIPT SECTION
+    ========================================
+    -->
+    <script>
+        let reminders = [];
+        let alarmInterval = null;
+        let isAlarmRinging = false;
+
+        // --- Audio Context for Beep Sound ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playBeep() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.type = 'square';
+            oscillator.frequency.setValueAtTime(440, audioCtx.currentTime); // A4
+            oscillator.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1); // Slide to A5
+            
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.5);
+        }
+
+        // --- Clock Functionality ---
+        function updateClock() {
+            const now = new Date();
+            
+            // Time Format
+            let hours = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            
+            hours = hours % 12;
+            hours = hours ? hours : 12; // the hour '0' should be '12'
+            hours = String(hours).padStart(2, '0');
+
+            document.getElementById('digital-clock').innerHTML = `
+                ${hours}:${minutes}:${seconds} <span class="text-2xl align-top text-indigo-300">${ampm}</span>
+            `;
+
+            // Date Format
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('date-display').textContent = now.toLocaleDateString('en-US', options);
+
+            // Check Reminders
+            checkReminders(now);
+        }
+
+        setInterval(updateClock, 1000);
+        updateClock(); // Initial call
+
+        // --- Scheduler Logic ---
+
+        function addReminder() {
+            const timeInput = document.getElementById('alarm-time');
+            const noteInput = document.getElementById('alarm-note');
+            
+            if (!timeInput.value) {
+                alert("Please select a time first!");
+                return;
+            }
+
+            const reminder = {
+                id: Date.now(),
+                time: timeInput.value, // format "HH:mm" (24hr)
+                note: noteInput.value || "Untitled Reminder",
+                active: true
+            };
+
+            reminders.push(reminder);
+            reminders.sort((a, b) => a.time.localeCompare(b.time)); // Sort by time
+            
+            // Clear inputs
+            timeInput.value = '';
+            noteInput.value = '';
+            
+            renderReminders();
+        }
+
+        function deleteReminder(id) {
+            reminders = reminders.filter(r => r.id !== id);
+            renderReminders();
+        }
+
+        function renderReminders() {
+            const list = document.getElementById('reminder-list');
+            const emptyState = document.getElementById('empty-state');
+            
+            list.innerHTML = '';
+
+            if (reminders.length === 0) {
+                list.appendChild(emptyState);
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+
+            reminders.forEach(r => {
+                // Convert 24h time to 12h for display
+                const [h, m] = r.time.split(':');
+                const d = new Date();
+                d.setHours(h);
+                d.setMinutes(m);
+                const timeString = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                const item = document.createElement('div');
+                item.className = 'bg-white/5 border border-white/5 rounded-lg p-3 flex justify-between items-center group hover:bg-white/10 transition';
+                item.innerHTML = `
+                    <div>
+                        <div class="text-xl font-bold text-indigo-300 clock-font tracking-wide">${timeString}</div>
+                        <div class="text-sm text-gray-400">${r.note}</div>
+                    </div>
+                    <button onclick="deleteReminder(${r.id})" class="text-red-400 hover:text-red-200 p-2 transition">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function checkReminders(now) {
+            if (isAlarmRinging) return;
+
+            const currentHours = now.getHours();
+            const currentMinutes = now.getMinutes();
+            const currentSeconds = now.getSeconds();
+
+            // Only trigger exactly when seconds are 00 to avoid multiple triggers in one minute
+            if (currentSeconds !== 0) return;
+
+            const currentTimeString = `${String(currentHours).padStart(2, '0')}:${String(currentMinutes).padStart(2, '0')}`;
+
+            const match = reminders.find(r => r.time === currentTimeString && r.active);
+
+            if (match) {
+                triggerAlarm(match);
+            }
+        }
+
+        function triggerAlarm(reminder) {
+            isAlarmRinging = true;
+            const modal = document.getElementById('alarm-modal');
+            document.getElementById('modal-note').textContent = reminder.note;
+            
+            modal.classList.remove('hidden');
+            
+            // Play sound loop
+            playBeep();
+            alarmInterval = setInterval(playBeep, 1000);
+        }
+
+        function stopAlarm() {
+            isAlarmRinging = false;
+            const modal = document.getElementById('alarm-modal');
+            modal.classList.add('hidden');
+            
+            if (alarmInterval) {
+                clearInterval(alarmInterval);
+                alarmInterval = null;
+            }
+        }
+    </script>
+</body>
+</html>
